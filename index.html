@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Street Duel - Ultimate</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;500;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root { 
+            --moss-light: #6b8e23;
+            --moss-dark: #4a631e;
+            --moss-gradient: linear-gradient(145deg, #6b8e23, #4a631e);
+            --success: #10B981; 
+            --danger: #EF4444; 
+            --gold: #F59E0B;
+            --liquid-bg: rgba(20, 20, 20, 0.85);
+            --liquid-blur: blur(40px) saturate(140%);
+            --liquid-border: 1px solid rgba(255, 255, 255, 0.12);
+            --liquid-shadow: 0 20px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+
+        body, html { 
+            height: 100%; margin: 0; font-family: 'Inter', sans-serif; overflow: hidden; 
+            color: #f5f5f7; background-color: #0d0d0d;
+            background-image: url('background.png'); 
+            background-size: cover; background-position: center;
+        }
+        
+        .hidden { display: none !important; }
+
+        .screen { 
+            position: absolute; top:0; left:0; width: 100%; height: 100%; z-index: 500; 
+            background: rgba(0, 0, 0, 0.4);
+            display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; 
+            padding: 20px; transition: opacity 0.4s ease;
+            overflow-y: auto;
+        }
+        
+        #street-view { 
+            position: absolute; top:0; left:0; width: 100%; height: 100%; z-index: 1; 
+            opacity: 0; visibility: hidden; transition: opacity 0.8s ease, visibility 0.8s; 
+        }
+        .street-visible { opacity: 1 !important; visibility: visible !important; }
+
+        .glass-panel {
+            background: var(--liquid-bg);
+            backdrop-filter: var(--liquid-blur); -webkit-backdrop-filter: var(--liquid-blur);
+            border: var(--liquid-border); border-radius: 32px; padding: 40px; 
+            box-shadow: var(--liquid-shadow); width: 100%; max-width: 450px;
+            transform: translateY(0); transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            margin: auto;
+        }
+        
+        h1 { margin: 0 0 15px 0; font-weight: 800; font-size: 2.2rem; background: linear-gradient(to bottom, #fff, #bbb); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        h2 { margin: 0 0 25px 0; font-weight: 500; font-size: 1.1rem; color: #a1a1aa; text-transform: uppercase; letter-spacing: 2px; }
+
+        input[type="text"] { 
+            padding: 18px; border-radius: 18px; border: 1px solid rgba(255,255,255,0.08); 
+            width: 100%; text-align: center; font-size: 1.1rem; margin-bottom: 15px; outline: none; 
+            background: rgba(0, 0, 0, 0.25); color: white; box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+            transition: all 0.3s; font-family: inherit; user-select: text;
+        }
+        
+        button { 
+            padding: 18px 32px; font-size: 1rem; border: none; border-radius: 18px; 
+            cursor: pointer; margin: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; 
+            transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1); font-family: inherit; position: relative; overflow: hidden;
+        }
+        button:hover { transform: translateY(-2px); filter: brightness(1.1); }
+        button:active { transform: scale(0.97); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; filter: grayscale(1); }
+        
+        .btn-primary { background: var(--moss-gradient); color: white; box-shadow: 0 4px 15px rgba(74, 99, 30, 0.4), inset 0 1px 0 rgba(255,255,255,0.2); text-shadow: 0 1px 2px rgba(0,0,0,0.3); }
+        .btn-secondary { background: rgba(255, 255, 255, 0.08); color: #e5e5e5; border: 1px solid rgba(255,255,255,0.05); backdrop-filter: blur(10px); }
+        .btn-secondary:hover { background: rgba(255, 255, 255, 0.15); }
+        
+        .btn-google {
+            background: white; color: #444; width: 100%; margin: 0;
+            display: flex; align-items: center; justify-content: center; gap: 12px;
+            font-family: 'Inter', sans-serif;
+        }
+        .btn-google svg { width: 20px; height: 20px; }
+
+        .audio-controls {
+            margin-top: 20px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.1);
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        }
+        .volume-slider-container { flex-grow: 1; display: flex; align-items: center; gap: 10px; }
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; cursor: pointer; }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 6px; background: rgba(255,255,255,0.2); border-radius: 5px; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 18px; width: 18px; border-radius: 50%; background: var(--success); margin-top: -6px; box-shadow: 0 2px 5px rgba(0,0,0,0.3); }
+
+        .btn-icon { padding: 8px; background: transparent; border: none; font-size: 1.2rem; cursor: pointer; color: #888; }
+        .btn-icon-only { width: 60px; height: 60px; padding: 0; margin: 0 10px; border-radius: 20px; display: flex; align-items: center; justify-content: center; }
+        .btn-icon-only svg { width: 28px; height: 28px; fill: white; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.3)); }
+
+        #game-controls-right { position: absolute; top: 20px; right: 20px; z-index: 100; display: flex; flex-direction: column; gap: 10px; pointer-events: auto; }
+        #btn-quit-game { background: rgba(239, 68, 68, 0.8); backdrop-filter: blur(5px); color: white; border: 1px solid rgba(255,255,255,0.2); width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.3); font-size: 1.2rem; margin: 0; padding: 0; }
+        #btn-respawn { position: absolute; top: 20px; left: 20px; z-index: 100; background: rgba(20, 20, 20, 0.8); backdrop-filter: blur(5px); color: white; border: 1px solid rgba(255,255,255,0.2); width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.3); font-size: 1.2rem; margin: 0; padding: 0; transition: transform 0.2s; }
+        #btn-respawn:active { transform: scale(0.9); }
+
+        /* HUD SUPERIOR */
+        #ingame-hud {
+            position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+            z-index: 400; display: flex; gap: 15px; 
+            background: rgba(20, 20, 20, 0.7); backdrop-filter: blur(15px);
+            padding: 10px 20px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.3s;
+        }
+        .hud-player { display: flex; flex-direction: column; align-items: center; width: 50px; position: relative; }
+        .hud-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; color: rgba(0,0,0,0.8); font-size: 0.9rem; border: 2px solid rgba(255,255,255,0.2); margin-bottom: 4px; overflow: hidden; background-size: cover; background-position: center; }
+        .hud-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .hud-hp-track { width: 100%; height: 6px; background: rgba(0,0,0,0.5); border-radius: 3px; overflow: hidden; }
+        .hud-hp-fill { height: 100%; background: var(--success); transition: width 0.5s; }
+        .hud-dead { opacity: 0.5; filter: grayscale(1); }
+
+        #game-ui { position: absolute; bottom: 25px; right: 25px; width: 380px; z-index: 100; pointer-events: none; transition: all 0.5s cubic-bezier(0.32, 0.72, 0, 1); }
+        #map-container { background: rgba(20, 20, 22, 0.9); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1); padding: 10px; border-radius: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); pointer-events: auto; display: flex; flex-direction: column; height: 350px; position: relative; }
+        #guess-map { flex-grow: 1; width: 100%; border-radius: 18px; filter: grayscale(20%) contrast(110%); }
+        #expand-btn { position: absolute; top: 20px; left: 20px; width: 46px; height: 46px; cursor: pointer; z-index: 10; border-radius: 50%; border: none; background: #4b5563; color: white; box-shadow: 0 4px 12px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; padding: 0; }
+        #action-btn { width: 100%; margin: 12px 0 0 0; border-radius: 16px; padding: 16px; font-size: 0.9rem; }
+        .expanded { position: fixed !important; top: 50% !important; left: 50% !important; transform: translate(-50%, -50%) !important; width: 92vw !important; height: 88vh !important; max-width: 1300px; right: auto !important; bottom: auto !important; z-index: 999; }
+        #btn-mobile-map { display: none; }
+
+        /* PODIO E RESULTADOS */
+        #podium-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; z-index: 600; pointer-events: none; background: rgba(0,0,0,0.4); backdrop-filter: blur(8px); }
+        #podium-card { background: rgba(25, 25, 25, 0.95); backdrop-filter: blur(35px); border: 1px solid rgba(255,255,255,0.1); padding: 0; border-radius: 32px; width: 92%; max-width: 480px; box-shadow: 0 40px 80px rgba(0,0,0,0.6); pointer-events: auto; text-align: center; overflow: hidden; transform: translateY(40px) scale(0.95); opacity: 0; transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+        .podium-visible { transform: translateY(0) scale(1) !important; opacity: 1 !important; }
+        .podium-header { background: rgba(255,255,255,0.03); padding: 30px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .podium-title { font-size: 1.5rem; font-weight: 900; margin: 0; color: #fff; letter-spacing: 3px; text-transform: uppercase; }
+        #podium-list { padding: 25px; display: flex; flex-direction: column; gap: 12px; max-height: 50vh; overflow-y: auto; }
+        
+        .rank-row { display: flex; flex-direction: column; padding: 15px 20px; border-radius: 16px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.05); transition: background 0.2s; position: relative; overflow: hidden; }
+        .rank-1 { background: linear-gradient(90deg, rgba(245, 158, 11, 0.15), rgba(0,0,0,0)); border: 1px solid rgba(245, 158, 11, 0.4); }
+        .dead-player { opacity: 0.6; background: rgba(255,0,0,0.08); filter: grayscale(0.5); }
+
+        .podium-player-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; z-index: 2; position: relative; }
+        .podium-avatar-group { display: flex; align-items: center; gap: 15px; }
+        .podium-avatar { width: 48px; height: 48px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.2); overflow: hidden; display:flex; align-items:center; justify-content:center; font-weight:700; background: #333; }
+        .podium-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .podium-name { font-weight: 700; font-size: 1.15rem; color: white; text-align: left; }
+        .podium-distance { font-size: 0.9rem; color: #bbb; font-weight: 400; margin-top: 2px; }
+        
+        .podium-stats { text-align: right; }
+        .podium-damage { font-weight: 800; font-size: 1.1rem; color: var(--danger); display: block; margin-bottom: 3px; text-shadow: 0 0 10px rgba(239, 68, 68, 0.4); }
+        .podium-score { font-size: 0.85rem; color: var(--gold); }
+
+        /* BARRA DE VIDA ANIMADA */
+        .podium-hp-container { width: 100%; height: 14px; background: rgba(0,0,0,0.7); border-radius: 7px; position: relative; overflow: hidden; box-shadow: inset 0 2px 4px rgba(0,0,0,0.5); }
+        .podium-hp-damage { height: 100%; background: var(--danger); position: absolute; top:0; left:0; z-index: 1; width: 0%; transition: none; }
+        .podium-hp-bar { height: 100%; background: var(--success); position: absolute; top:0; left:0; z-index: 2; transition: width 2s ease-in-out; box-shadow: 0 0 15px var(--success); }
+        
+        .podium-hp-text { display: flex; justify-content: space-between; margin-top: 5px; font-size: 0.8rem; color: #999; font-weight: 600; }
+
+        .podium-footer { padding: 30px; background: rgba(0,0,0,0.2); border-top: 1px solid rgba(255,255,255,0.05); display: flex; gap: 12px; justify-content: center; align-items: center; flex-direction: column; }
+        .lobby-footer { margin-top: 20px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: center; }
+        #player-list { list-style: none; padding: 0; width: 100%; margin-top: 20px; max-height: 200px; overflow-y: auto; }
+        .player-item { background: rgba(0,0,0,0.2); margin: 6px 0; padding: 15px 30px; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; border: 1px solid rgba(255,255,255,0.05); }
+        .lobby-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 10px; }
+        
+        #confetti-canvas { position: absolute; top:0; left:0; width:100%; height:100%; pointer-events: none; z-index: 700; }
+        #timer-bar { height: 4px; width: 100%; background: var(--danger); position: absolute; top:0; left:0; z-index: 200; box-shadow: 0 0 20px var(--danger); transition: width 1s linear; }
+        #status-toast { position: absolute; top: 50px; left: 50%; transform: translateX(-50%); background: rgba(20, 20, 20, 0.8); backdrop-filter: blur(10px); padding: 12px 35px; border-radius: 50px; font-weight: 600; font-size: 0.95rem; z-index: 600; display: none; border: 1px solid rgba(255,255,255,0.1); white-space: nowrap; letter-spacing: 0.5px; }
+        #loading-overlay { z-index: 9999; font-weight: 300; letter-spacing: 3px; display: flex; align-items: center; justify-content: center; background: #0d0d0d; width: 100%; height: 100%; position: absolute; top: 0; left: 0; }
+        .room-code-highlight { color: var(--gold); font-size: 0.8em; font-weight: 700; border: 1px dashed rgba(245, 158, 11, 0.5); padding: 2px 8px; border-radius: 6px; margin-left: 5px; }
+        
+        #auto-next-msg { color: var(--gold); font-weight: 700; margin-top: 10px; font-size: 0.9rem; text-transform: uppercase; animation: pulse 1s infinite; }
+        @keyframes pulse { 0% { opacity: 0.6; } 50% { opacity: 1; } 100% { opacity: 0.6; } }
+
+        @media (max-width: 480px) {
+            .glass-panel { padding: 25px 20px; width: 92%; }
+            h1 { font-size: 1.6rem; margin-bottom: 10px; }
+            h2 { font-size: 1rem; margin-bottom: 15px; }
+            input[type="text"], button { padding: 14px; font-size: 0.9rem; }
+            .btn-icon-only { width: 45px; height: 45px; }
+            .rank-row { padding: 15px 20px; }
+            #player-list { max-height: 150px; }
+            #ingame-hud { padding: 8px 12px; gap: 8px; width: 90%; justify-content: center; }
+            .hud-avatar { width: 30px; height: 30px; font-size: 0.8rem; }
+            .hud-player { width: 40px; }
+        }
+
+        @media (max-width: 768px) {
+            #game-ui { width: 94%; right: 3%; bottom: 20px; display: none; }
+            #game-ui.mobile-visible { display: block !important; }
+            #game-ui.mobile-visible #map-container {
+                position: fixed !important; top: 50% !important; left: 50% !important; 
+                transform: translate(-50%, -50%) !important; 
+                width: 95vw !important; height: 80vh !important; 
+                z-index: 999;
+            }
+            .glass-panel { border-radius: 28px; }
+            #btn-mobile-map { display: flex; position: absolute; bottom: 25px; right: 25px; z-index: 99; padding: 12px 24px; border-radius: 50px; font-weight: 800; background: var(--moss-gradient); color: white; box-shadow: 0 4px 15px rgba(0,0,0,0.5); border: 2px solid rgba(255,255,255,0.2); }
+        }
+        
+        @media (max-height: 500px) and (orientation: landscape) {
+            .screen { align-items: flex-start; padding: 10px; overflow-y: auto; }
+            .glass-panel { margin: 10px auto; transform: none; padding: 15px; }
+            #player-list { max-height: 80px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="timer-container"><div id="timer-bar"></div></div>
+    <div id="status-toast"></div>
+    <div id="loading-overlay" class="hidden"><div>📡 SECURE CONNECTION...</div></div>
+    <canvas id="confetti-canvas"></canvas>
+
+    <div id="ingame-hud" class="hidden"></div>
+
+    <div id="screen-login" class="screen">
+        <div class="glass-panel">
+            <h1>Street Duel 🌍</h1>
+            <p style="color:#a1a1aa; margin-bottom:35px; font-weight: 300;">Ultimate Battle Royale</p>
+            
+            <button id="btn-login-google" class="btn-google">
+                <svg viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+                Sign in with Google
+            </button>
+            <p style="color:#666; font-size:0.8rem; margin:15px 0;">OR</p>
+            <input type="text" id="username-input" placeholder="Guest Nickname" maxlength="12">
+            <button id="btn-login-enter" class="btn-primary" style="width:100%; margin:0;">ENTER AS GUEST</button>
+        </div>
+    </div>
+
+    <div id="screen-menu" class="screen hidden">
+        <div class="glass-panel">
+            <h1>Menu</h1>
+            <div style="margin-bottom:20px; color:#d4d4d8; font-size:1.1rem; display:flex; align-items:center; justify-content:center; gap:10px;">
+                <span style="font-weight:300;">Agent:</span> <strong id="display-name" style="color:white; font-weight:700;">Player</strong>
+                <button id="btn-logout" class="btn-icon" title="Logout">🚪</button>
+            </div>
+            <div class="audio-controls">
+                <button id="btn-toggle-music" class="btn-icon" style="color:white;">🔊</button>
+                <div class="volume-slider-container">
+                    <input type="range" id="vol-slider" min="0" max="1" step="0.05" value="0.5">
+                </div>
+            </div>
+            <div style="margin-bottom: 25px; font-size:0.75rem; color:#666; text-transform:uppercase; letter-spacing:1px;">Audio Settings</div>
+            <div style="display:flex; flex-direction:column; gap:16px;">
+                <button id="btn-play-solo" class="btn-primary" style="margin:0;">PLAY SOLO</button>
+                <button id="btn-create-room" class="btn-secondary" style="margin:0;">CREATE ROOM</button>
+                <div style="margin-top: 10px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1);">
+                    <div style="display:flex; gap:10px;">
+                        <input type="text" id="room-input" placeholder="ROOM CODE" maxlength="5" style="text-transform: uppercase; margin:0; width: 100%;">
+                        <button id="btn-join-room" class="btn-primary" style="margin:0; width: auto; padding: 0 25px;">JOIN</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-lobby" class="screen hidden">
+        <div class="glass-panel">
+            <h2>LOBBY</h2>
+            <div style="background: rgba(0,0,0,0.25); padding: 15px; border-radius: 18px; margin: 25px 0; border:1px solid rgba(255,255,255,0.08);">
+                <p style="margin:0 0 10px 0; font-size:0.8rem; color:#888; text-transform:uppercase; letter-spacing:1px; font-weight:700;">Invite Link</p>
+                <div style="display:flex; gap:10px;">
+                    <input type="text" id="share-link" readonly style="font-size: 0.9rem; margin:0; text-overflow:ellipsis; background:transparent; border:none; padding:0; text-align:left; color:#ccc;">
+                    <button id="btn-copy-link" class="btn-secondary" style="width:auto; margin:0; padding:8px 20px; font-size:0.8rem; border-radius:12px;">COPY</button>
+                </div>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:center; gap:15px; margin-bottom:25px;">
+                <span style="color:#d4d4d8; font-size:0.95rem;">Pin Color:</span>
+                <input type="color" id="my-color-picker" style="height:40px; width:40px; border:none; cursor:pointer; background:none;">
+            </div>
+            <div style="text-align:left; font-size:0.85rem; color:#888; margin-bottom:8px; text-transform:uppercase; font-weight:700;">Agents Online</div>
+            <ul id="player-list" style="list-style:none; padding:0; margin:0; max-height:150px; overflow-y:auto;"></ul>
+            <div style="height: 30px;"></div>
+            <button id="btn-start-game" class="btn-primary hidden pulse-btn" style="width:100%; margin:0;">START MISSION</button>
+            <p id="waiting-host-msg" style="color: #71717a; font-style: italic; font-size:0.9rem;">Waiting for host to deploy...</p>
+            <div class="lobby-footer">
+                <button id="btn-exit-lobby" class="btn-secondary btn-icon-only" title="Exit to Menu" style="border-color: rgba(239, 68, 68, 0.3);">
+                    <svg viewBox="0 0 24 24" style="fill:#fca5a5"><path d="M10.09 15.59l1.41 1.41 5-5-5-5-1.41 1.41 2.58 2.59h-9.67v2h9.67l-2.58 2.59zm8.91-12.59h-14c-1.11 0-2 .9-2 2v4h2v-4h14v14h-14v-4h-2v4c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-14c0-1.1-.9-2-2-2z"/></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="podium-overlay" class="hidden">
+        <div id="podium-card">
+            <div class="podium-header">
+                <div class="podium-title">DEBRIEFING</div>
+            </div>
+            <div id="podium-list"></div>
+            <div class="podium-footer">
+                <div id="auto-next-msg" class="hidden"></div>
+                <div style="display:flex; gap:10px;">
+                    <button id="btn-min-podium" class="btn-secondary btn-icon-only" title="View Map"><svg viewBox="0 0 24 24"><path d="M20.5 3l-6 2-6-2-5.5 1.83v17.34l5.5-1.83 6 2 6-2 5.5 1.83v-17.34l-5.5-1.83zm-6 16.33l-6-2v-14.66l6 2v14.66zm6-1.33l-5-1.67v-14.67l5 1.67v14.67z"/></svg></button>
+                    <div id="host-buttons" class="hidden"><button id="btn-host-reset" class="btn-primary pulse-btn btn-icon-only" title="Next Round / Restart"><svg viewBox="0 0 24 24"><path d="M17.65 6.35c-1.63-1.63-3.94-2.57-6.48-2.31-3.67.37-6.69 3.35-7.1 7.02-.64 5.68 3.31 9.94 8.93 9.94 3.17 0 6.17-1.71 7.9-4.36.41-.63-.03-1.43-.74-1.43-.37 0-.7.2-1 .64-1.37 2.05-3.73 3.37-6.16 3.37-4.14 0-7.39-3.26-7.18-7.46.2-3.81 3.55-6.72 7.43-6.19 2.05.28 3.82 1.25 5.09 2.52l-2.33 2.33c-.2.2-.05.54.23.54h5.79c.28 0 .5-.22.5-.5v-5.79c0-.28-.34-.42-.54-.23l-2.34 2.34z"/></svg></button></div>
+                    <button id="btn-podium-exit" class="btn-secondary btn-icon-only" title="Exit" style="border-color: rgba(239, 68, 68, 0.3);"><svg viewBox="0 0 24 24" style="fill:#fca5a5"><path d="M10.09 15.59l1.41 1.41 5-5-5-5-1.41 1.41 2.58 2.59h-9.67v2h9.67l-2.58 2.59zm8.91-12.59h-14c-1.11 0-2 .9-2 2v4h2v-4h14v14h-14v-4h-2v4c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-14c0-1.1-.9-2-2-2z"/></svg></button>
+                </div>
+                <div id="client-wait" class="hidden" style="padding-bottom:20px; font-size:0.85rem; opacity:0.6;">Host is coordinating next zone...</div>
+            </div>
+            <button id="restore-podium-btn" class="hidden" style="position:fixed; bottom:30px; left:50%; transform:translateX(-50%); z-index:999; padding: 14px 28px; border-radius: 50px; border: 1px solid rgba(255,255,255,0.2); font-weight: 700; background: rgba(30,30,30,0.9); color: white; backdrop-filter:blur(10px); box-shadow: 0 10px 30px rgba(0,0,0,0.5);">🏆 RESULTS</button>
+        </div>
+    </div>
+
+    <div id="street-view"></div>
+    <div id="game-controls-right" class="hidden"><button id="btn-quit-game" title="Quit to Lobby">✕</button></div>
+    <div id="btn-respawn" class="hidden" title="Return to Start">⚐</div>
+    <button id="btn-mobile-map">🗺️ MAP</button>
+    <div id="game-ui" class="hidden">
+        <div id="map-container">
+            <button id="expand-btn">⤢</button>
+            <div id="guess-map"></div>
+            <div id="legend" style="display:flex; justify-content:center; gap:15px; margin-top:8px; font-size:0.75rem; color:#888;"></div>
+            <button id="action-btn" class="btn-primary">CONFIRM LOCATION</button>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="game.js"></script>
+    <script async src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDzBtv8xVgFq8TH_5Brwq91n3lhEUCZ0gA&libraries=geometry&language=en&loading=async&callback=initApp"></script>
+</body>
+</html>
